@@ -70,6 +70,8 @@ drizzle/                # generated migrations
 Extras: per-project API key (`wh_<hex>`, Bearer or `?api_key=`), IP allowlist, `?testMode=true`
 debug info, `skip_dictionaries` bypass, placeholder-retry on unresolved brackets.
 
+The translation service is the ShapeShyft `localization` project (`translate-batch`). When you change a ShapeShyft endpoint's payload (input) or response (output) structure, save the latest structures to the top-level `schemas/<endpoint-name>.json` (`endpoint_name`, `http_method`, `model`, `input_schema`, `output_schema`; see `schemas/README.md`) in the same change, so the snapshot always matches the live endpoint. This is the top-level `schemas/` folder, not `src/schemas`, which holds the Zod request schemas.
+
 ### Dictionary cache (services/dictionaryCache.ts)
 In-memory, lazy per project, key `"entityId:projectId"`, invalidated on dictionary mutation.
 Whole-word, case-insensitive, longest-match-first; indexes all language entries.

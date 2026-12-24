@@ -10,8 +10,8 @@
         "@sudobility/entity_service": "^1.0.56",
         "@sudobility/ratelimit_service": "^1.0.54",
         "@sudobility/subscription_service": "^1.0.38",
-        "@sudobility/types": "^1.11.2",
-        "@sudobility/whisperly_types": "^1.0.50",
+        "@sudobility/types": "^1.11.3",
+        "@sudobility/whisperly_types": "^1.0.51",
         "drizzle-orm": "~0.45.4",
         "firebase-admin": "~13.10.0",
         "hono": "~4.11.5",
@@ -277,9 +277,9 @@
 
     "@sudobility/test-db-guard": ["@sudobility/test-db-guard@1.0.3", "https://npm.pkg.github.com/download/@sudobility/test-db-guard/1.0.3/1b60364ccb30369e4ddc9a005ffdf03ea2644a65", {}, "sha512-VLYACu7PMDG4hqO9g5y/E0NOgDNS5HnG+UU/jr5Po0S5zrZv80i51rxwC2sOVX8gbyR04s632OoMULFiju4aZw=="],
 
-    "@sudobility/types": ["@sudobility/types@1.11.2", "https://npm.pkg.github.com/download/@sudobility/types/1.11.2/d6d0b1809eaca31ef737646032cc431111b58a49", {}, "sha512-gg+bPtcOGNETDt9oNdjcn7R22EfFWmRxMOhj0ADwulBJ9tJ4NaMaXkrTtkWF+figSDZqmD9a9kodgOHseq8gsQ=="],
+    "@sudobility/types": ["@sudobility/types@1.11.3", "https://npm.pkg.github.com/download/@sudobility/types/1.11.3/b7f1501bb89ffdc505bf3114e8d65b55bf8bcee8", {}, "sha512-XswVTxAzl/44OKF45ZB6HN8gEDDsxSlHIjl0feed2JhKRrDtpToHApONa81D2g3s9y5rCyR8LVCjXI3HuBeGRQ=="],
 
-    "@sudobility/whisperly_types": ["@sudobility/whisperly_types@1.0.50", "https://npm.pkg.github.com/download/@sudobility/whisperly_types/1.0.50/6638c65f8fe0799d2f7a8974ab5639b9474accc6", { "peerDependencies": { "@sudobility/types": "^1.11.2" } }, "sha512-Y9H9jFJ1WtL50Aws9yF4pMKUsNVClVPh1UjhsRKq0jmZAyFXyhpBaSfbs5pd6dtNrFZ5rvaq8dLbCjzEWUAsFw=="],
+    "@sudobility/whisperly_types": ["@sudobility/whisperly_types@1.0.51", "https://npm.pkg.github.com/download/@sudobility/whisperly_types/1.0.51/3ffd42e1dae361972b1ad74168f02f0780c98fb7", { "peerDependencies": { "@sudobility/types": "^1.11.3" } }, "sha512-M1LD0kGObTyW0NlgpAb4If7dGchZf+olHzECrtJyIlWx4z0POso6jMdMa+vYeQ6zqJ39Y6LUEgarKW3BEH4UFA=="],
 
     "@tootallnate/once": ["@tootallnate/once@2.0.1", "", {}, "sha512-HqmEUIGRJ5fSXchkVgR5F7qn48bDBzv0kWj/Kfu5e6uci4UlEeng4331LnBkWffb++Ei3FOVLxo8JJWMFBDMeQ=="],
 

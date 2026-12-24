@@ -1,0 +1,53 @@
+{
+  "endpoint_name": "translate-single",
+  "http_method": "POST",
+  "model": "qwen3-coder-30b-a3b-instruct",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "text",
+      "target_language"
+    ],
+    "properties": {
+      "text": {
+        "type": "string",
+        "description": "Text to translate"
+      },
+      "context": {
+        "type": "string",
+        "description": "Additional context to improve translation accuracy"
+      },
+      "source_language": {
+        "type": "string",
+        "description": "Source language code (optional)"
+      },
+      "target_language": {
+        "type": "string",
+        "description": "Target language code (e.g., \"es\", \"fr\", \"de\")"
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "translation"
+    ],
+    "properties": {
+      "translation": {
+        "type": "string",
+        "description": "Translated text"
+      },
+      "alternatives": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "Alternative translations if applicable"
+      },
+      "detected_source_language": {
+        "type": "string",
+        "description": "Detected source language code"
+      }
+    }
+  }
+}

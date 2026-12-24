@@ -1,0 +1,64 @@
+{
+  "endpoint_name": "translate-batch",
+  "http_method": "POST",
+  "model": "deepseek-flash",
+  "input_schema": {
+    "type": "object",
+    "required": [
+      "texts",
+      "target_language_codes"
+    ],
+    "properties": {
+      "texts": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "List of text strings to translate"
+      },
+      "context": {
+        "type": "string"
+      },
+      "preserve_formatting": {
+        "type": "boolean",
+        "description": "Whether to preserve formatting like line breaks"
+      },
+      "source_language_code": {
+        "type": "string",
+        "description": "Source language code (optional, auto-detected if not provided)"
+      },
+      "target_language_codes": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        },
+        "description": "List of target language codes (e.g., \"es\", \"fr\", \"de\", \"zh\", \"ja\")"
+      }
+    }
+  },
+  "output_schema": {
+    "type": "object",
+    "required": [
+      "translations"
+    ],
+    "properties": {
+      "translations": {
+        "type": "object",
+        "x-map": true,
+        "description": "Each item in this array represent one target language. It is a array of translations of all input text.",
+        "x-key-description": "target language code",
+        "additionalProperties": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "An array of translations of the input strings to the target language code"
+        }
+      },
+      "detected_source_language": {
+        "type": "string",
+        "description": "Detected source language code"
+      }
+    }
+  }
+}
