@@ -1,6 +1,6 @@
 {
   "name": "@sudobility/whisperly_api",
-  "version": "1.0.97",
+  "version": "1.0.98",
   "module": "src/index.ts",
   "type": "module",
   "private": true,
@@ -40,10 +40,10 @@
   },
   "dependencies": {
     "@hono/zod-validator": "~0.7.6",
-    "@sudobility/auth_service": "^1.1.36",
-    "@sudobility/entity_service": "^1.0.56",
-    "@sudobility/ratelimit_service": "^1.0.54",
-    "@sudobility/subscription_service": "^1.0.38",
+    "@sudobility/auth_service": "^1.1.37",
+    "@sudobility/entity_service": "^1.0.57",
+    "@sudobility/ratelimit_service": "^1.0.55",
+    "@sudobility/subscription_service": "^1.0.39",
     "@sudobility/types": "^1.11.3",
     "@sudobility/whisperly_types": "^1.0.51",
     "drizzle-orm": "~0.45.4",
