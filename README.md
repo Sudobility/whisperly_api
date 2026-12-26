@@ -65,6 +65,15 @@ All API routes are mounted under `/api/v1`.
 | `/users/:userId` / `/users/:userId/settings` | User info and settings |
 | `/available-languages` | Supported target languages |
 
+### MCP server
+| Route | Description |
+|-------|-------------|
+| `POST /mcp` | MCP endpoint (Streamable HTTP): one tool per API route, called in-process as the signed-in user |
+| `GET /mcp/info`, `GET /mcp/plugin.zip` | Connection details and the Claude plugin download (skills from `skills/`) |
+| `/oauth/*`, `/.well-known/oauth-*` | OAuth sign-in for MCP clients; approval page is `whisperly_app` at `/oauth/authorize` |
+
+The OAuth tables are created by the migration `drizzle/0001_mcp_oauth_tables.sql`, not by `initDatabase()`. See the "MCP server" section of `CLAUDE.md`; tools must change whenever routes do.
+
 ## Environment Variables
 
 See `.env.example` for the full annotated list. Essentials:
@@ -78,6 +87,8 @@ See `.env.example` for the full annotated list. Essentials:
 | `SITEADMIN_EMAILS` | -- | Comma-separated admin emails (bypass rate limits) |
 | `REVENUECAT_API_KEY` | -- | Subscription/rate-limit tiers (empty = free tier for all) |
 | `RESEND_API_KEY` | -- | Invitation emails (empty = disabled) |
+| `APP_URL` | -- | Web app origin: email links and the MCP approval page (`<APP_URL>/oauth/authorize`) |
+| `API_URL` | derived from request | Public origin of this API, for MCP OAuth metadata and the plugin download |
 
 ## Docker
 

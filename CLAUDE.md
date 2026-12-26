@@ -24,7 +24,7 @@ bun run start        # run once (Docker CMD / production)
 bun run typecheck    # tsc --noEmit
 bun run lint         # eslint src   (passes clean)
 bun run format       # prettier --write src
-bun run test:unit    # vitest run — 137 tests, no DB; this is what CI runs
+bun run test:unit    # vitest run — 146 tests, no DB; this is what CI runs
 bun run test:watch   # vitest watch
 bun run test:db      # vitest --config vitest.db.config.ts (manual; see Testing)
 bun run verify       # typecheck + lint + test:unit
@@ -38,8 +38,11 @@ fails. Use `bun run test:unit`.
 
 ```
 src/
-├── index.ts            # Hono setup: error handler, CORS, logger, 2MB body limit,
-│                       # health checks (/ , /health — single payload w/ detail), initDatabase(), server
+├── index.ts            # Entry: initDatabase() + Bun server export. Serves the app from app.ts
+├── app.ts              # Hono setup: error handler, CORS, logger, 2MB body limit,
+│                       # health checks (/ , /health — single payload w/ detail), /api/v1 routes,
+│                       # MCP mount. Opens no DB connection and no listener (tests import it)
+├── mcp/                # MCP server: index.ts (wiring), tools/ (one tool per route)
 ├── config/             # languages.json (supported langs), rateLimits.ts (tier definitions)
 ├── db/
 │   ├── index.ts        # lazy Proxy `db` + initDatabase() (creates schema/enums/tables/indexes)
@@ -50,8 +53,9 @@ src/
 ├── routes/             # index.ts mounts all under /api/v1; one file per resource
 ├── schemas/index.ts    # Zod request schemas
 └── services/           # translation, dictionaryCache, email (Resend), firebase
+skills/                 # Claude skills shipped in GET /mcp/plugin.zip (must be in the Docker image)
 tests/                  # vitest; mirrors src/ layout; __mocks__/ holds alias mocks
-drizzle/                # generated migrations
+drizzle/                # drizzle-kit migrations (0001 = MCP OAuth tables, see "MCP server")
 ```
 
 ### Routing & auth (src/routes/index.ts)
@@ -60,7 +64,10 @@ drizzle/                # generated migrations
   **`/available-languages` is therefore authenticated**, despite being static config.
 - `firebaseAuth` sets `c.get('userId')`, `userEmail`, `firebaseUser`, `siteAdmin`. Anonymous
   users rejected (403). Token verification cached 5 min. User record ensured in background.
-- Entity permissions via `@sudobility/entity_service` helpers: owner > editor > viewer.
+  It also accepts MCP access tokens (`mcpat_...`) as the user who approved them; for those,
+  `firebaseUser` carries only `uid`, `email`, `email_verified`, `firebase.sign_in_provider: "mcp"`,
+  so do not read other Firebase claims from it in routes.
+- Entity permissions via `@sudobility/entity_service` helpers: owner > manager > member.
 
 ### Translation pipeline (core)
 1. Load project dictionary cache → find terms in input → wrap as `{{term}}`.
@@ -80,6 +87,55 @@ Whole-word, case-insensitive, longest-match-first; indexes all language entries.
 Per-entity, tied to RevenueCat tier: `none` (10/h,50/d,200/m), `whisperly`, `pro`, `enterprise`
 (unlimited). Site-admin entities bypass. `?testMode=true` uses sandbox subscriptions. Disabled
 gracefully when `REVENUECAT_API_KEY` unset. All singletons lazy-init (no env needed at import).
+
+## MCP server (keep in sync with the API)
+
+This API serves its own MCP server at `/mcp` (`@sudobility/mcp_service`), wired in
+`src/mcp/index.ts` and mounted in `src/app.ts`. The tools live in `src/mcp/tools/`, one file
+per route file. Each tool wraps one route and calls it in-process with the caller's
+credential, so a tool can never do more than the route allows.
+
+**Whenever a route is added, changed, or removed, update the MCP server in the same change:**
+
+- New route: add a tool for it in `src/mcp/tools/` (and to `tools/index.ts` if it is a new file).
+- Changed path, parameters, body, or behavior: update the tool's `route`, `input`, and
+  `description`. Tool inputs restate the Zod schemas in `src/schemas/index.ts`; change both.
+- Removed route: remove its tool.
+- If the change affects how the API is used, update `skills/*/SKILL.md` too; those files are
+  what users download from `GET /mcp/plugin.zip`.
+
+`bun run test:unit` enforces this: `tests/mcp/coverage.test.ts` fails when a route has no
+tool or a tool names a route that no longer exists. A route may be listed in that test's
+`ignore` only with a comment saying why (it is empty today: all 40 routes have a tool).
+
+Other facts:
+
+- Sign-in is OAuth (`/oauth/*`, `/.well-known/oauth-*`): the MCP client sends the user to
+  `APP_URL/oauth/authorize` in `whisperly_app`, which approves with the user's Firebase ID
+  token. The issued access token (`mcpat_...`) is accepted by the route middleware as that
+  user: `src/middleware/firebaseAuth.ts` wraps `verifyIdToken` with `mcp.wrapVerifyIdToken`.
+  `src/mcp/index.ts` must keep passing the *unwrapped* verifier (`services/firebase.ts`) to
+  the approval endpoint, so an MCP token cannot approve new connections.
+- A project API key as the bearer token (`Authorization: Bearer wh_...`) skips OAuth and is
+  forwarded unchanged, for headless clients. It opens only what it opens over REST: the
+  translate route. The `translate` tool otherwise sends the key as `?api_key=`.
+- A tool has a `run` only where the default handler cannot make the call: `translate`
+  (key in the query), the dictionary writes (the language map is the whole body),
+  `update_entity` (`newEntitySlug` → body `entitySlug`), and the `/users/:userId` tools
+  (default `userId` to the caller).
+- OAuth state lives in `whisperly.mcp_oauth_{clients,requests,tokens}`. **These tables are
+  NOT created by `initDatabase()`**: their DDL is the drizzle-kit migration
+  `drizzle/0001_mcp_oauth_tables.sql` (the output of `mcpOAuthDdl({ schema: "whisperly" })`,
+  idempotent). Until it has been applied to a database, OAuth sign-in on that database
+  fails; everything else, including `/mcp/info` and the plugin download, works. It is a
+  *custom* migration: the tables are queried with raw SQL by the package, so they are
+  deliberately not in `src/db/schema.ts` and `drizzle/meta/0001_snapshot.json` equals the
+  0000 snapshot. Do not add them to one without the other, or `db:generate` will emit a
+  create or drop for them. `db:push` compares against the live database and may offer to
+  drop them: decline.
+- `GET /mcp/plugin.zip` zips `skills/` with an MCP config; `GET /mcp/info` describes it for
+  the frontend. Set `API_URL` in production so both carry the public origin. The Docker
+  image must contain `skills/` (`COPY . .` does; `.dockerignore` re-includes it after `*.md`).
 
 ## Database
 
@@ -111,13 +167,16 @@ gracefully when `REVENUECAT_API_KEY` unset. All singletons lazy-init (no env nee
   Some errors add an `errorCode` (`ErrorCode` enum in `src/lib/error-codes.ts`) for client i18n.
 - Validation: `zValidator("json"|"param"|"query", schema)` with schemas from `src/schemas`.
 - Env read via `getEnv()`/`getRequiredEnv()` (`src/lib/env-helper.ts`): `.env.local` → `.env` → `process.env`.
+  MCP-related: `API_URL` (public origin of this API; set in production) and `APP_URL` (web app
+  origin; also the MCP approval page's origin, falling back to `https://whisperly.io`).
 - Each route file creates its own `createEntityHelpers(config)` (intentional per-route singleton).
 - `getEntityWithPermission` is duplicated across `dictionary.ts`, `project-languages.ts`,
   `projects.ts` (projects.ts variant adds `errorCode`).
 
 ### Adding a route
 1. New file in `src/routes/`. 2. Zod schema in `src/schemas/index.ts`. 3. Mount in
-`src/routes/index.ts` (under `adminRoutes` for authed routes). 4. Add tests mirroring the dir.
+`src/routes/index.ts` (under `adminRoutes` for authed routes). 4. Add its MCP tool in
+`src/mcp/tools/` (see "MCP server"; `test:unit` fails without it). 5. Add tests mirroring the dir.
 
 ## Gotchas
 

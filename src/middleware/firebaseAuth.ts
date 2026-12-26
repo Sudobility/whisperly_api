@@ -5,10 +5,11 @@
 import type { Context, Next } from "hono";
 import type { DecodedIdToken } from "firebase-admin/auth";
 import {
-  verifyIdToken,
+  verifyIdToken as verifyFirebaseIdToken,
   isAnonymousUser,
   isSiteAdmin,
 } from "../services/firebase";
+import { mcp } from "../mcp";
 import { errorResponse } from "@sudobility/types";
 import { eq } from "drizzle-orm";
 import { db, users } from "../db";
@@ -21,6 +22,17 @@ declare module "hono" {
     siteAdmin: boolean;
   }
 }
+
+/**
+ * The one verifier every authenticated route goes through. Besides Firebase ID
+ * tokens it accepts the MCP server's access tokens (`mcpat_...`), resolved to
+ * the user who approved the connection, so routes called by MCP tools run as
+ * that user. The decoded result then carries only `uid`, `email`,
+ * `email_verified` and `firebase.sign_in_provider: "mcp"`.
+ *
+ * `src/mcp/index.ts` must keep using the unwrapped verifier for approvals.
+ */
+const verifyIdToken = mcp.wrapVerifyIdToken(verifyFirebaseIdToken);
 
 /**
  * Ensure user record exists in database.
@@ -46,7 +58,7 @@ async function ensureUserExists(
 /**
  * Firebase authentication middleware.
  *
- * Verifies Firebase ID token and sets context variables:
+ * Verifies the Firebase ID token (or MCP access token) and sets context variables:
  * - firebaseUser: The decoded Firebase token
  * - userId: The Firebase UID
  * - userEmail: The user's email (or null)

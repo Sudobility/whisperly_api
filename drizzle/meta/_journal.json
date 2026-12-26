@@ -8,6 +8,13 @@
       "when": 1767043482313,
       "tag": "0000_fuzzy_infant_terrible",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798225793481,
+      "tag": "0001_mcp_oauth_tables",
+      "breakpoints": true
     }
   ]
 }
